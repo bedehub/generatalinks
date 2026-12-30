@@ -4,51 +4,64 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bedelink Generator</title>
+  <link id="favicon" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23d4a94f'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Arial' font-size='20' font-weight='700'%3EB%3C/text%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Inter:wght@500;700&display=swap" rel="stylesheet">
   <style>
-    body{background:#ffe14d; color:#000; font-family:'Nunito',sans-serif}
-    .paper-font{font-family:'Fredoka',sans-serif; font-weight:600}
-    .paper-dialog{background:#fffdf5; border:3px solid #000; box-shadow:10px 10px 0 #000}
-    .paper-panel{background:#bfe9ff; border:3px solid #000; box-shadow:5px 5px 0 #000}
-    #generatorForm > .paper-panel:nth-child(2){background:#c9ffdc}
-    #generatorForm > .paper-panel:nth-child(3){background:#ffd1df}
-    .paper-panel h3{color:#000}
-    .paper-input{background:#fff; color:#000; width:100%; min-height:44px; padding:8px 12px; border:3px solid #000; font-weight:700; font-size:16px}
-    .paper-input:focus{outline:3px solid #2563ff; outline-offset:2px}
-    .paper-label{display:block; margin-bottom:6px; font-weight:700; font-size:14px}
-    .paper-btn{background:#ff5c8a; color:#000; border:3px solid #000; box-shadow:4px 4px 0 #000; min-height:44px; padding:8px 16px; font-family:'Fredoka',sans-serif; font-weight:600; cursor:pointer}
-    .paper-btn:hover{transform:translate(-1px,-1px); box-shadow:5px 5px 0 #000}
-    .paper-btn:active{transform:translate(4px,4px); box-shadow:none}
+    /* token dari DESIGN.md. Bowlby One dan Inter = pengganti Lateral dan Aeonik Pro */
+    :root{--ink:#000; --white:#fff; --sky:#dceeff; --gray:#ccc; --mist:#e9e9e9; --blue:#4da2ff; --mint:#55db9c; --lav:#e9ccff; --ember:#fb4903; --sun:#ffd731; --violet:#5c4ade}
+    body{margin:0; background:var(--sky); color:var(--ink); font:500 15px/1.39 Inter,system-ui,sans-serif; letter-spacing:-.01em}
+    .marquee{background:var(--ink); color:var(--white); overflow:hidden; white-space:nowrap; font-weight:700; font-size:12px; letter-spacing:.032em; text-transform:uppercase}
+    .marquee div{display:inline-block; padding:6px 0; animation:run 24s linear infinite}
+    .marquee span{padding-right:48px}
+    @keyframes run{to{transform:translateX(-50%)}}
+    .hero{position:relative; max-width:1440px; margin:0 auto; padding:40px 24px 32px; overflow:hidden; text-align:center}
+    .hero svg.ribbon{position:absolute; inset:0; width:100%; height:100%}
+    .hero h1{position:relative; margin:12px 0 0; font:400 clamp(44px,9vw,120px)/.8 'Bowlby One',sans-serif; text-transform:uppercase; overflow-wrap:anywhere}
+    .logo{position:relative; width:56px; height:56px; margin:auto; display:flex; align-items:center; justify-content:center; background:var(--white); border:1px solid var(--ink); border-radius:1600px; overflow:hidden; font-weight:700}
+    .sticker{position:absolute; width:52px; height:52px; border:1px solid var(--ink); border-radius:20px}
+    .paper-font{font-weight:700}
+    .paper-dialog{background:var(--white); border:1px solid var(--ink); border-radius:40px; overflow:hidden}
+    .paper-panel{background:var(--lav); border:1px solid var(--ink); border-radius:20px}
+    #generatorForm > .paper-panel:nth-child(2){background:var(--mint)}
+    #generatorForm > .paper-panel:nth-child(3){background:var(--sun)}
+    #p_history{background:var(--sky)}
+    .paper-panel h3{color:var(--ink); font-size:24px; line-height:1.2}
+    .paper-input{background:var(--white); color:var(--ink); width:100%; min-height:44px; padding:8px 16px; border:1px solid var(--ink); border-radius:16px; font-size:16px}
+    .paper-label{display:block; margin-bottom:6px; font-weight:700; font-size:12px; letter-spacing:.032em; text-transform:uppercase}
+    .paper-btn{background:var(--white); color:var(--ink); border:1px solid var(--ink); border-radius:1600px; min-height:44px; padding:10px 16px; font-weight:700; font-size:13px; letter-spacing:.032em; cursor:pointer; transition:background .15s,color .15s}
+    .paper-btn:hover{background:var(--mist)}
     .paper-btn:disabled{opacity:.5; cursor:wait}
-    .paper-btn:focus-visible{outline:3px solid #2563ff; outline-offset:3px}
-    .btn-success{background:#5cf29a}
+    .tab[aria-pressed="true"], #saveBtn, #copyBtn{background:var(--ink); color:var(--white)}
+    #copyBtn.btn-success{background:var(--violet)}
+    .paper-btn:focus-visible,.paper-input:focus-visible,.xls button:focus-visible{outline:3px solid var(--violet); outline-offset:2px}
+    #fileList > div, #linkList > div{background:var(--white); border:1px solid var(--ink); border-radius:16px; box-shadow:none}
+    #fileList button, #linkList button{min-width:44px; min-height:44px; background:var(--white); border:1px solid var(--ink); border-radius:1600px}
+    #fileFormContainer,#linkFormContainer{background:var(--white); border:1px solid var(--ink); border-radius:20px}
+    #history{border-radius:16px}
     .xls{border-collapse:collapse; font-size:14px; white-space:pre; width:100%}
-    .xls th,.xls td{border:1px solid #000; padding:6px 10px; text-align:left; vertical-align:top}
-    .xls th{position:sticky; top:0; background:#5cf29a}
-    .xls tbody tr:nth-child(even){background:#eef8ff}
+    .xls th,.xls td{border:1px solid var(--ink); padding:8px 12px; text-align:left; vertical-align:top}
+    .xls th{position:sticky; top:0; background:var(--mint)}
     .ic{display:inline-block; width:18px; height:18px; margin-right:6px; vertical-align:-3px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
-    .tab{background:#fff}
-    .tab[aria-pressed="true"]{background:#3ec5ff}
-    @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+    #resultCode{background:var(--white); border:1px solid var(--ink); border-radius:20px; box-shadow:none}
+    #previewFrame{background:var(--white)}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
   </style>
 </head>
-<body class="p-4 md:p-8 min-h-screen flex items-center justify-center relative overflow-x-hidden">
+<body>
+  <div class="marquee" aria-hidden="true"><div><span>Isi form</span><span>Klik Generate</span><span>Salin kode</span><span>Tempel di Blogger</span><span>Isi form</span><span>Klik Generate</span><span>Salin kode</span><span>Tempel di Blogger</span><span>Isi form</span><span>Klik Generate</span><span>Salin kode</span><span>Tempel di Blogger</span></div><div><span>Isi form</span><span>Klik Generate</span><span>Salin kode</span><span>Tempel di Blogger</span><span>Isi form</span><span>Klik Generate</span><span>Salin kode</span><span>Tempel di Blogger</span><span>Isi form</span><span>Klik Generate</span><span>Salin kode</span><span>Tempel di Blogger</span></div></div>
+  <header class="hero">
+    <svg class="ribbon" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M-40 150C200 20 320 220 520 110S820 10 1040 90" fill="none" stroke="#4da2ff" stroke-width="34" stroke-linecap="round"/></svg>
+    <span class="sticker" aria-hidden="true" style="left:6%;top:28px;background:#fb4903;transform:rotate(-14deg)"></span>
+    <span class="sticker" aria-hidden="true" style="right:7%;top:70px;background:#5c4ade;transform:rotate(12deg)"></span>
+    <div class="logo"><span id="logoText">AI</span><img id="logoImg" alt="Logo" class="max-w-full max-h-full" hidden></div>
+    <h1 id="siteName">Bedelink Generator</h1>
+  </header>
 
-  <div class="w-full max-w-6xl paper-dialog flex flex-col md:flex-row relative z-10">
+  <main class="w-[calc(100%-24px)] max-w-6xl mx-auto mb-12 paper-dialog flex flex-col md:flex-row relative">
     
     <!-- Kolom Form (Sebelah Kiri) -->
-    <div class="w-full md:w-1/2 p-6 md:p-8 overflow-y-auto max-h-[85vh] border-b-4 md:border-b-0 md:border-r-4 border-[#d4cfc1]">
-      <div class="flex items-center gap-4 mb-8">
-        <div class="w-12 h-12 bg-white flex items-center justify-center border-2 border-dashed border-[#a39f92] rounded-md shadow-sm transform -rotate-3">
-          <span id="logoText" class="paper-font text-xl">AI</span><img id="logoImg" alt="Logo" class="max-w-full max-h-full" hidden>
-        </div>
-        <div>
-          <h2 class="text-2xl paper-font text-[#333]">System Config</h2>
-          <p class="text-[0.95rem] text-[#e86a33] font-bold mt-1 tracking-wide">Status: Active</p>
-        </div>
-      </div>
-
+    <div class="w-full md:w-1/2 p-6 md:p-8 overflow-y-auto max-h-[85vh] border-b md:border-b-0 md:border-r border-black">
       <nav class="flex flex-wrap gap-3 mb-6" aria-label="Menu">
         <button class="paper-btn tab" data-tab="generatorForm" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat</button>
         <button class="paper-btn tab" data-tab="p_history" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 5v14"/></svg>Riwayat</button>
@@ -67,6 +80,7 @@
         <label class="paper-label" for="s_url"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/></svg>URL Apps Script (/exec)</label><input id="s_url" type="url" class="paper-input">
         <label class="paper-label" for="s_pin"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/></svg>PIN</label><input id="s_pin" type="password" class="paper-input">
         <button class="paper-btn" onclick="testApi()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Tes koneksi</button>
+        <label class="paper-label pt-3" for="s_name">Nama web</label><input id="s_name" type="text" maxlength="40" class="paper-input" placeholder="Bedelink Generator">
         <label class="paper-label pt-3" for="s_logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg>Logo</label>
         <input id="s_logo" type="file" accept="image/*" class="paper-input">
         <button class="paper-btn" onclick="setLogo('')">Hapus logo</button>
@@ -148,7 +162,7 @@
     </div>
 
     <!-- Kolom Hasil & Live Preview (Sebelah Kanan) -->
-    <div class="w-full md:w-1/2 p-6 md:p-8 flex flex-col space-y-6 overflow-y-auto max-h-[85vh] bg-[#fdfcfa]">
+    <div class="w-full md:w-1/2 p-6 md:p-8 flex flex-col space-y-6 overflow-y-auto max-h-[85vh] bg-white">
       
       <!-- Box Live Preview -->
       <div class="flex flex-col w-full h-[400px] border-2 border-dashed border-[#b3b0a5] shadow-inner bg-white rounded-md overflow-hidden relative">
@@ -172,7 +186,7 @@
       </div>
     </div>
 
-  </div>
+  </main>
 
   <script>
     const resultCode = document.getElementById('resultCode');
@@ -181,7 +195,7 @@
 
     const cssAndJs = `
 <style>
-  @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap");
+  @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400..600&display=swap");
   .bxp{
     --ink:#000; --paper:#fffdf5; --accent:#ffe14d; --busy:#a5d8ff; --ok:#7cf29a; --lock:#d4d4d4; --warn:#ff9fb2;
     --bd:3px solid #000; --sh:5px 5px 0 #000;
@@ -299,15 +313,29 @@
     .bxp .hd h3{font-size:22px}
     .bxp .row{font-size:14px; padding:0 12px}
   }
-  /* emas Bedemas di latar gelap */
-  .bxp{--accent:#d4a94f; --busy:#f0d28a; --ok:#86e3a0; --ink:#fff5df; background:#1f1c18; border:3px solid #d4a94f; box-shadow:8px 8px 0 #d4a94f}
-  .bxp .row:not(.done):not(.lock), .bxp .vfile{background:#fff5df; color:#000}
-  .bxp .row.lock, .bxp .go:not(.ready){background:#4a443a; color:#fff5df; opacity:1}
-  .bxp .track{background:#4a443a}
-  .bxp .faq{background:#2e2921; border-color:#d4a94f}
-  .bxp .faq h4, .bxp .faq h5, .bxp .faq p{color:#fff5df}
-  .bxp .faq b{color:#000}
-  .bxp button:focus-visible{outline-color:#fff}
+  /* gaya Linear dari DESIGN.md */
+  .bxp, .bxp *{box-shadow:none !important; animation:none !important}
+  .bxp{--ink:#d0d6e0; background:#0f1011; color:#d0d6e0; border:1px solid #23252a; border-radius:12px; padding:24px; font-family:Inter,system-ui,sans-serif; font-weight:400; font-feature-settings:"cv01","ss03","zero"}
+  .bxp .tape, .bxp .tape.b{display:none}
+  .bxp .hd h3, .bxp .ver h4{background:none; border:0; padding:0; transform:none; color:#fff; font-size:24px; font-weight:590; letter-spacing:-.012em}
+  .bxp .hd p{color:#8a8f98}
+  .bxp .rows{gap:8px}
+  .bxp .row, .bxp .vfile{background:#161718; color:#d0d6e0; border:1px solid #23252a; border-radius:6px; font-size:14px; font-weight:510}
+  .bxp .row:hover:not(:disabled), .bxp .vfile:hover{background:#23252a; transform:none !important}
+  .bxp .row:active:not(:disabled), .bxp .vfile:active{transform:none !important}
+  .bxp .row.done{background:#161718; border-color:#27a644}
+  .bxp .row.lock{background:#0f1011; color:#8a8f98; opacity:1}
+  .bxp .row .fillbg, .bxp .row.busy .fillbg{background:#383b3f; border:0}
+  .bxp .pgh{font-size:13px; font-weight:510}
+  .bxp .track{height:6px; background:#23252a; border:0; border-radius:9999px}
+  .bxp .fill{background:#d0d6e0; border:0 !important}
+  .bxp .go{border:1px solid #23252a; border-radius:6px; background:#161718; color:#8a8f98; opacity:1; font-size:14px; font-weight:510; min-height:48px}
+  .bxp .go.ready{background:#e4f222; border-color:#e4f222; color:#08090a; transform:none !important}
+  .bxp .faq{background:#08090a; border:1px solid #23252a; border-radius:12px}
+  .bxp .faq h4, .bxp .faq h5{color:#fff; font-weight:590}
+  .bxp .faq p{color:#8a8f98}
+  .bxp .faq b{background:#23252a; color:#d0d6e0; border:0; border-radius:4px; font-weight:510}
+  .bxp button:focus-visible{outline:2px solid #e4f222; outline-offset:2px}
   @media (prefers-reduced-motion:reduce){.bxp, .bxp *{transition:none !important; animation:none !important}}
 </style>
 
@@ -842,11 +870,26 @@
     }
     document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => openTab(t.dataset.tab)));
 
+    const defaultIcon = $('favicon').href;
+    function showName() {
+      const name = $('s_name').value.trim() || 'Bedelink Generator';
+      $('siteName').textContent = name;
+      document.title = name;
+    }
+    $('s_name').value = read('bl_name');
+    $('s_name').addEventListener('input', () => {
+      try { localStorage.setItem('bl_name', $('s_name').value.trim()); } catch (e) {}
+      showName();
+    });
+    showName();
+
     function showLogo() {
       const src = read('bl_logo');
       $('logoImg').hidden = !src;
       $('logoText').hidden = !!src;
       if (src) $('logoImg').src = src;
+      // favicon ikut logo, kalau tidak ada pakai huruf B bawaan
+      $('favicon').href = src || defaultIcon;
     }
     function setLogo(src) {
       try { localStorage.setItem('bl_logo', src); } catch (e) { $('s_msg').textContent = 'Logo gagal disimpan.'; }
