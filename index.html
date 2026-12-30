@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bedelink Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body{background:#ffe14d; color:#000; font-family:'Nunito',sans-serif}
+    .paper-font{font-family:'Fredoka',sans-serif; font-weight:600}
+    .paper-dialog{background:#fffdf5; border:3px solid #000; box-shadow:10px 10px 0 #000}
+    .paper-panel{background:#bfe9ff; border:3px solid #000; box-shadow:5px 5px 0 #000}
+    #generatorForm > .paper-panel:nth-child(2){background:#c9ffdc}
+    #generatorForm > .paper-panel:nth-child(3){background:#ffd1df}
+    .paper-panel h3{color:#000}
+    .paper-input{background:#fff; color:#000; width:100%; min-height:44px; padding:8px 12px; border:3px solid #000; font-weight:700; font-size:16px}
+    .paper-input:focus{outline:3px solid #2563ff; outline-offset:2px}
+    .paper-label{display:block; margin-bottom:6px; font-weight:700; font-size:14px}
+    .paper-btn{background:#ff5c8a; color:#000; border:3px solid #000; box-shadow:4px 4px 0 #000; min-height:44px; padding:8px 16px; font-family:'Fredoka',sans-serif; font-weight:600; cursor:pointer}
+    .paper-btn:hover{transform:translate(-1px,-1px); box-shadow:5px 5px 0 #000}
+    .paper-btn:active{transform:translate(4px,4px); box-shadow:none}
+    .paper-btn:disabled{opacity:.5; cursor:wait}
+    .paper-btn:focus-visible{outline:3px solid #2563ff; outline-offset:3px}
+    .btn-success{background:#5cf29a}
+    .xls{border-collapse:collapse; font-size:14px; white-space:pre; width:100%}
+    .xls th,.xls td{border:1px solid #000; padding:6px 10px; text-align:left; vertical-align:top}
+    .xls th{position:sticky; top:0; background:#5cf29a}
+    .xls tbody tr:nth-child(even){background:#eef8ff}
+    .ic{display:inline-block; width:18px; height:18px; margin-right:6px; vertical-align:-3px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+    .tab{background:#fff}
+    .tab[aria-pressed="true"]{background:#3ec5ff}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body class="p-4 md:p-8 min-h-screen flex items-center justify-center relative overflow-x-hidden">
+
+  <div class="w-full max-w-6xl paper-dialog flex flex-col md:flex-row relative z-10">
+    
+    <!-- Kolom Form (Sebelah Kiri) -->
+    <div class="w-full md:w-1/2 p-6 md:p-8 overflow-y-auto max-h-[85vh] border-b-4 md:border-b-0 md:border-r-4 border-[#d4cfc1]">
+      <div class="flex items-center gap-4 mb-8">
+        <div class="w-12 h-12 bg-white flex items-center justify-center border-2 border-dashed border-[#a39f92] rounded-md shadow-sm transform -rotate-3">
+          <span id="logoText" class="paper-font text-xl">AI</span><img id="logoImg" alt="Logo" class="max-w-full max-h-full" hidden>
+        </div>
+        <div>
+          <h2 class="text-2xl paper-font text-[#333]">System Config</h2>
+          <p class="text-[0.95rem] text-[#e86a33] font-bold mt-1 tracking-wide">Status: Active</p>
+        </div>
+      </div>
+
+      <nav class="flex flex-wrap gap-3 mb-6" aria-label="Menu">
+        <button class="paper-btn tab" data-tab="generatorForm" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Buat</button>
+        <button class="paper-btn tab" data-tab="p_history" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 5v14"/></svg>Riwayat</button>
+        <button class="paper-btn tab" data-tab="p_setting" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg>Setting</button>
+        <button id="saveBtn" class="paper-btn btn-success ml-auto" onclick="saveForm()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 9-12h-6z"/></svg>Generate</button>
+      </nav>
+      <p id="s_msg" class="font-bold mb-4" aria-live="polite"></p>
+
+      <div id="p_history" class="p-5 paper-panel space-y-3" hidden>
+        <h3 class="paper-font text-lg">Riwayat</h3>
+        <div id="history" class="overflow-auto max-h-[55vh] bg-white"></div>
+      </div>
+
+      <div id="p_setting" class="p-5 paper-panel space-y-3" hidden>
+        <h3 class="paper-font text-lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 9h14M5 15h14M12 9v12"/></svg>API Google Sheets</h3>
+        <label class="paper-label" for="s_url"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/></svg>URL Apps Script (/exec)</label><input id="s_url" type="url" class="paper-input">
+        <label class="paper-label" for="s_pin"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V8a4 4 0 018 0v3"/></svg>PIN</label><input id="s_pin" type="password" class="paper-input">
+        <button class="paper-btn" onclick="testApi()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Tes koneksi</button>
+        <label class="paper-label pt-3" for="s_logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg>Logo</label>
+        <input id="s_logo" type="file" accept="image/*" class="paper-input">
+        <button class="paper-btn" onclick="setLogo('')">Hapus logo</button>
+      </div>
+
+      <div id="generatorForm" class="space-y-6">
+        
+        <!-- Config Umum -->
+        <div class="p-5 pt-8 paper-panel space-y-4">
+          <h3 class="paper-font text-lg text-[#2c6fb7] mb-3">Info Utama</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div><label class="paper-label">Heading</label><input type="text" id="h_heading" class="paper-input" oninput="updateGeneral()"></div>
+            <div><label class="paper-label">Versi Lama</label><input type="text" id="h_old" class="paper-input" oninput="updateGeneral()"></div>
+            <div><label class="paper-label">Versi Baru</label><input type="text" id="h_version" class="paper-input" oninput="updateGeneral()"></div>
+          </div>
+        </div>
+
+        <!-- Info File -->
+        <div class="p-5 pt-8 paper-panel space-y-4">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="paper-font text-lg text-[#2c6fb7]">Daftar File</h3>
+            <button class="paper-btn py-1 px-3 text-xs bg-[#2c6fb7] border-[#1d4c82]" onclick="openFileForm()">+ Tambah</button>
+          </div>
+          
+          <!-- Tempat List File -->
+          <div id="fileList" class="space-y-2"></div>
+
+          <!-- Form Add/Edit File (Tersembunyi) -->
+          <div id="fileFormContainer" class="hidden p-4 border-2 border-dashed border-[#a39f92] bg-[#f8f5ee] rounded mt-4">
+            <input type="hidden" id="f_id">
+            <div class="space-y-3">
+              <div><label class="paper-label">Nama File</label><input type="text" id="f_name" class="paper-input text-sm p-2" placeholder="Contoh: Minecraft APK"></div>
+              <div>
+                <label class="paper-label">Ukuran (Size) <span class="text-[11px] text-[#2c6fb7] normal-case font-semibold">(1 GB = 1024 MB)</span></label>
+                <input type="text" id="f_size" class="paper-input text-sm p-2" placeholder="Contoh: 500, 1024 MB, atau 1.1 GB" oninput="updateSizePreview()">
+                <div id="f_size_hint" class="text-xs text-[#4b9e59] font-bold mt-1 hidden"></div>
+              </div>
+              <div><label class="paper-label">URL Target</label><input type="text" id="f_target" class="paper-input text-sm p-2" placeholder="https://..."></div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button class="paper-btn py-1 px-3 text-xs bg-gray-400 border-gray-500" onclick="closeFileForm()">Batal</button>
+                <button class="paper-btn py-1 px-3 text-xs btn-success" onclick="saveFile()">Simpan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Links -->
+        <div class="p-5 pt-8 paper-panel space-y-4">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="paper-font text-lg text-[#2c6fb7]">Tugas / Links</h3>
+            <button class="paper-btn py-1 px-3 text-xs bg-[#2c6fb7] border-[#1d4c82]" onclick="openLinkForm()">+ Tambah</button>
+          </div>
+          
+          <!-- Tempat List Link -->
+          <div id="linkList" class="space-y-2"></div>
+
+          <!-- Form Add/Edit Link (Tersembunyi) -->
+          <div id="linkFormContainer" class="hidden p-4 border-2 border-dashed border-[#a39f92] bg-[#f8f5ee] rounded mt-4">
+            <input type="hidden" id="l_id">
+            <div class="space-y-3">
+              <div><label class="paper-label">Label Tombol</label><input type="text" id="l_label" class="paper-input text-sm p-2" placeholder="Subscribe YouTube"></div>
+              <div>
+                <label class="paper-label">Platform (Icon)</label>
+                <select id="l_icon" class="paper-input text-sm p-2">
+                  <option value="yt">YouTube</option>
+                  <option value="ig">Instagram</option>
+                </select>
+              </div>
+              <div><label class="paper-label">URL Tujuan</label><input type="text" id="l_url" class="paper-input text-sm p-2" placeholder="https://..."></div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button class="paper-btn py-1 px-3 text-xs bg-gray-400 border-gray-500" onclick="closeLinkForm()">Batal</button>
+                <button class="paper-btn py-1 px-3 text-xs btn-success" onclick="saveLink()">Simpan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Kolom Hasil & Live Preview (Sebelah Kanan) -->
+    <div class="w-full md:w-1/2 p-6 md:p-8 flex flex-col space-y-6 overflow-y-auto max-h-[85vh] bg-[#fdfcfa]">
+      
+      <!-- Box Live Preview -->
+      <div class="flex flex-col w-full h-[400px] border-2 border-dashed border-[#b3b0a5] shadow-inner bg-white rounded-md overflow-hidden relative">
+        <!-- Label plester/tape di atas preview -->
+        <div class="absolute -top-3 inset-x-0 mx-auto w-32 h-6 bg-[rgba(255,255,255,0.7)] border border-[#e0e0e0] transform rotate-2 shadow-sm z-10 flex items-center justify-center backdrop-blur-sm">
+           <span class="paper-font text-xs text-gray-500">LIVE PREVIEW</span>
+        </div>
+        <!-- Iframe background -->
+        <iframe id="previewFrame" class="w-full flex-grow border-none mt-4"></iframe>
+      </div>
+
+      <!-- Box Kode -->
+      <div class="flex flex-col flex-grow h-[220px]">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="text-lg text-[#333] paper-font">Result Code</h2>
+          <button id="copyBtn" class="paper-btn">
+            Copy Code
+          </button>
+        </div>
+        <textarea id="resultCode" class="w-full flex-grow p-4 bg-[#f4f1ea] text-[#555] font-mono text-sm focus:outline-none resize-none border-2 border-[#d4cfc1] rounded-md shadow-inner" readonly></textarea>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const resultCode = document.getElementById('resultCode');
+    const copyBtn = document.getElementById('copyBtn');
+    const previewFrame = document.getElementById('previewFrame');
+
+    const cssAndJs = `
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap");
+  .bxp{
+    --ink:#000; --paper:#fffdf5; --accent:#ffe14d; --busy:#a5d8ff; --ok:#7cf29a; --lock:#d4d4d4; --warn:#ff9fb2;
+    --bd:3px solid #000; --sh:5px 5px 0 #000;
+    --pad:22px; max-width:560px; margin:24px auto; padding:var(--pad); background:var(--paper); color:var(--ink);
+    border:var(--bd); border-radius:0; box-shadow:8px 8px 0 #000; box-sizing:border-box;
+    font-family:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Arial,sans-serif; font-size:15px; line-height:1.5; text-align:left;
+  }
+  .bxp *{box-sizing:border-box; font-family:inherit}
+  .bxp p{margin:0; padding:0}
+
+  .bxp .hd{margin-bottom:18px}
+  .bxp .hd h3{
+    display:inline-block; margin:0; padding:4px 12px; background:var(--accent); color:#000;
+    border:var(--bd); box-shadow:4px 4px 0 #000; font-size:26px; line-height:1.2; font-weight:700; transform:rotate(-1.5deg);
+  }
+  .bxp .hd p{margin-top:12px; font-size:15px; font-weight:500}
+
+  /* baris aksi */
+  .bxp .rows{display:grid; gap:14px}
+  .bxp .row{
+    position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%; min-height:54px; padding:0 14px;
+    background:#fff; color:#000; border:var(--bd); border-radius:0; box-shadow:var(--sh);
+    font-size:15px; font-weight:700; cursor:pointer; text-align:left; transition:transform .1s, box-shadow .1s;
+  }
+  .bxp .row:hover:not(:disabled){transform:translate(-2px,-2px); box-shadow:7px 7px 0 #000}
+  .bxp .row:active:not(:disabled){transform:translate(5px,5px); box-shadow:0 0 0 #000}
+  .bxp .row:disabled{cursor:default}
+  .bxp .row .fillbg{position:absolute; left:0; top:0; bottom:0; width:0; background:var(--busy); border-right:var(--bd); transition:width .2s linear}
+  .bxp .row .yt, .bxp .row .lbl, .bxp .row .end{position:relative; z-index:1}
+  .bxp .row .yt{flex:0 0 24px; height:24px}
+  .bxp .row .yt svg{width:24px; height:24px; display:block}
+  .bxp .row .lbl{flex:1; min-width:0}
+  .bxp .row .end{flex:0 0 34px; height:26px; display:flex; align-items:center; justify-content:flex-end; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums}
+  .bxp .row .end svg{width:20px; height:20px; display:block}
+  .bxp .row.busy{background:#fff}
+  .bxp .row.done{background:var(--ok)}
+  .bxp .row.done .fillbg{display:none}
+  .bxp .row.lock{background:var(--lock); box-shadow:2px 2px 0 #000; opacity:.6; cursor:not-allowed}
+
+  /* progres */
+  .bxp .pg{margin-top:22px}
+  .bxp .pgh{display:flex; justify-content:space-between; align-items:center; font-size:15px; font-weight:700; margin-bottom:8px}
+  .bxp .track{height:20px; background:#fff; border:var(--bd); overflow:hidden}
+  .bxp .fill{height:100%; width:0; background:var(--accent); transition:width .3s ease}
+
+  /* tombol akhir */
+  .bxp .go{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin-top:22px; padding:0 18px; min-height:58px;
+    border:var(--bd); border-radius:0; background:var(--lock); color:#000; font-size:17px; font-weight:700;
+    box-shadow:2px 2px 0 #000; opacity:.6; cursor:not-allowed; transition:transform .1s, box-shadow .1s;
+  }
+  .bxp .go svg{width:22px; height:22px; display:block; flex:0 0 22px}
+  .bxp .go .cn{flex:1; display:flex; align-items:center; justify-content:center; min-width:0}
+  .bxp .go.ready{background:var(--accent); opacity:1; cursor:pointer; box-shadow:var(--sh)}
+  .bxp .go.ready:hover{transform:translate(-2px,-2px); box-shadow:7px 7px 0 #000}
+  .bxp .go.ready:active{transform:translate(5px,5px); box-shadow:0 0 0 #000}
+
+  /* animasi & pita police line */
+  @keyframes bxpop{0%{opacity:0;transform:translate(-10px,-10px) scale(.95)}100%{opacity:1;transform:none}}
+  @keyframes bxin{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+  @keyframes bxtape{to{transform:translateX(-50%)}}
+  @keyframes bxtapeR{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+  @keyframes bxwig{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(1.2deg)}}
+  @keyframes bxstripe{to{background-position:28.28px 0}}
+  @keyframes bxdone{0%{transform:scale(.96)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+  @keyframes bxglow{0%,100%{box-shadow:5px 5px 0 #000}50%{box-shadow:9px 9px 0 #000}}
+  .bxp{animation:bxpop .5s ease backwards}
+  .bxp .hd h3{animation:bxwig 3.2s ease-in-out infinite}
+  .bxp .row, .bxp .vfile{animation:bxin .45s ease backwards; animation-delay:calc(var(--i, 0) * .09s)}
+  .bxp .row.busy .fillbg{background:repeating-linear-gradient(45deg,var(--busy) 0 10px,#6fb9ff 10px 20px); background-size:28.28px 28.28px; animation:bxstripe .5s linear infinite}
+  .bxp .row.done{animation:bxdone .4s ease}
+  .bxp .go.ready{animation:bxdone .45s ease, bxglow 1.4s ease-in-out .45s infinite}
+  .bxp .go.ready:hover, .bxp .go.ready:active{animation:none}
+  .bxp.show-ver .ver{animation:bxin .4s ease backwards}
+
+  .bxp .tape{position:relative; overflow:hidden; margin:0 calc(-1 * var(--pad) - 3px) 22px; padding:5px 0; background:var(--accent); border-top:var(--bd); border-bottom:var(--bd); transform:rotate(-1.4deg)}
+  .bxp .tape.b{margin:26px calc(-1 * var(--pad) - 3px) 4px; padding:6px 0; background:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#000 14px 28px); transform:rotate(1.2deg)}
+  .bxp .tk{display:flex; width:max-content; white-space:nowrap; font-size:14px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; animation:bxtape 24s linear infinite}
+  .bxp .tape.b .tk{animation-name:bxtapeR; animation-duration:30s}
+  .bxp .tk span{padding-right:2.2em}
+  .bxp .tape.b .tk span{margin-right:20px; padding:1px 12px; background:var(--accent); border:2px solid #000}
+  .bxp .tape:hover .tk{animation-play-state:paused}
+
+  /* panel versi */
+  .bxp .ver{display:none}
+  .bxp.show-ver .rows, .bxp.show-ver .pg, .bxp.show-ver .go{display:none}
+  .bxp.show-ver .ver{display:block}
+  .bxp .ver h4{display:inline-block; margin:0 0 14px; padding:3px 10px; background:var(--accent); border:var(--bd); box-shadow:4px 4px 0 #000; font-size:18px; font-weight:700; color:#000}
+  .bxp .vfile{
+    display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; background:#fff; color:#000;
+    border:var(--bd); border-radius:0; box-shadow:var(--sh); font-size:15px; font-weight:700; text-align:left; cursor:pointer; transition:transform .1s, box-shadow .1s;
+  }
+  .bxp .vfile + .vfile{margin-top:14px}
+  .bxp .vfile:hover{transform:translate(-2px,-2px); box-shadow:7px 7px 0 #000}
+  .bxp .vfile:active{transform:translate(5px,5px); box-shadow:0 0 0 #000}
+  .bxp .vfile .apk{flex:0 0 34px}
+  .bxp .vfile .apk svg{width:34px; height:34px; display:block}
+  .bxp .vfile .vname{flex:1; min-width:0; word-break:break-word}
+  .bxp .vfile .vdl{flex:0 0 28px}
+  .bxp .vfile .vdl svg{width:28px; height:28px; display:block}
+
+  /* FAQ */
+  .bxp .faq{margin-top:26px; padding:16px 18px; background:var(--warn); border:var(--bd); box-shadow:var(--sh)}
+  .bxp .faq h4{margin:0 0 10px; padding:0; font-size:20px; font-weight:700; color:#000}
+  .bxp .faq h5{margin:0 0 6px; padding:0; font-size:15px; font-weight:700; line-height:1.4; color:#000}
+  .bxp .faq p{margin:0 0 10px; font-size:14px; line-height:1.6; font-weight:500; color:#000}
+  .bxp .faq p:last-child{margin-bottom:0}
+  .bxp .faq b{background:#fff; padding:0 4px; border:2px solid #000}
+  .bxp button{font:inherit}
+  .bxp button:focus-visible{outline:3px solid #000; outline-offset:3px}
+
+  @media (prefers-reduced-motion:reduce){.bxp, .bxp *{transition:none !important; animation:none !important}}
+  @media (max-width:420px){
+    .bxp{--pad:16px; box-shadow:6px 6px 0 #000}
+    .bxp .hd h3{font-size:22px}
+    .bxp .row{font-size:14px; padding:0 12px}
+  }
+  /* emas Bedemas di latar gelap */
+  .bxp{--accent:#d4a94f; --busy:#f0d28a; --ok:#86e3a0; --ink:#fff5df; background:#1f1c18; border:3px solid #d4a94f; box-shadow:8px 8px 0 #d4a94f}
+  .bxp .row:not(.done):not(.lock), .bxp .vfile{background:#fff5df; color:#000}
+  .bxp .row.lock, .bxp .go:not(.ready){background:#4a443a; color:#fff5df; opacity:1}
+  .bxp .track{background:#4a443a}
+  .bxp .faq{background:#2e2921; border-color:#d4a94f}
+  .bxp .faq h4, .bxp .faq h5, .bxp .faq p{color:#fff5df}
+  .bxp .faq b{color:#000}
+  .bxp button:focus-visible{outline-color:#fff}
+  @media (prefers-reduced-motion:reduce){.bxp, .bxp *{transition:none !important; animation:none !important}}
+</style>
+
+<script>
+(function () {
+  var IC_YT =
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="6.5" width="29" height="19" rx="5" fill="#ff0000" stroke="#000" stroke-width="2.5"/>' +
+    '<path d="M13 11.5v9l8-4.5z" fill="#fff"/></svg>';
+  var IC_CHEV =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>';
+  var IC_CHECK =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L20 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/></svg>';
+  var IC_LOCK =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 0 1 4 0v2h-4V7Z"/></svg>';
+  var IC_UNLOCK =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17 9H10V7a2 2 0 0 1 3.9-.6 1 1 0 1 0 1.9-.6A4 4 0 0 0 8 7v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Z"/></svg>';
+  var IC_LINK =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square"/></svg>';
+
+  var IC_IG =
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="bxig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#fdb515"/><stop offset=".5" stop-color="#f0436a"/><stop offset="1" stop-color="#8a3ab9"/></linearGradient></defs>' +
+    '<rect x="1.5" y="1.5" width="29" height="29" rx="8" fill="url(#bxig)" stroke="#000" stroke-width="2.5"/>' +
+    '<circle cx="16" cy="16" r="6" fill="none" stroke="#fff" stroke-width="2.6"/><circle cx="23.2" cy="8.8" r="1.8" fill="#fff"/></svg>';
+  var IC_APK =
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 2.5h12l7 7V29.5H7z" fill="#ff4d6d" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<path d="M19 2.5v7h7" fill="#fff" stroke="#000" stroke-width="2.2" stroke-linejoin="round"/>' +
+    '<text x="16.5" y="23" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="Arial,sans-serif">APK</text></svg>';
+  var IC_DL =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M4 19.5h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>';
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function safeUrl(u) { return /^https?:\\/\\//i.test(u || "") ? u : "#"; }
+  function safeHex(u) { return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(u || "") ? u : ""; }
+
+  function init(root) {
+    if (root.getAttribute("data-ready")) return;
+    root.setAttribute("data-ready", "1");
+
+    function attr(n, d) { var v = root.getAttribute(n); return v === null ? d : v; }
+    var title  = attr("data-title", "Unlock Link");
+    var subt   = attr("data-subtitle", "Selesaikan aksi di bawah untuk membuka link");
+    var acts = [];
+    for (var m = 1; m <= 8; m++) {
+      var lb = root.getAttribute("data-label" + m);
+      var u = root.getAttribute("data-url" + m) || (m === 1 ? root.getAttribute("data-youtube") : m === 2 ? root.getAttribute("data-youtube2") : null);
+      if (lb === null && !u) continue;
+      acts.push({
+        label: lb !== null ? lb : (m === 1 ? "Subscribe di YouTube" : m === 2 ? "Like & Komentar di Video" : "Aksi " + m),
+        url: u ? safeUrl(u) : (acts.length ? acts[0].url : "#"),
+        icon: attr("data-icon" + m, "yt").toLowerCase()
+      });
+    }
+    var total = acts.length;
+    var target = safeUrl(root.getAttribute("data-target"));
+    var wait   = parseInt(root.getAttribute("data-wait"), 10) || 7;
+    var site   = attr("data-site", "bedemas.web.id");
+    var showFaq = (attr("data-faq", "on") || "on").toLowerCase() !== "off";
+    var accent = safeHex(root.getAttribute("data-accent"));
+    if (accent) root.style.setProperty("--accent", accent);
+
+    var file    = attr("data-file", "");
+    var version = attr("data-version", "");
+    var heading = attr("data-heading", "Versi Terbaru");
+    var files = [];
+    for (var n = 1; n <= 10; n++) {
+      var sfx = n === 1 ? "" : String(n);
+      var fn = attr("data-file" + sfx, "");
+      if (!fn) continue;
+      files.push({
+        name: fn,
+        size: attr("data-size" + sfx, ""),
+        url: safeUrl(root.getAttribute("data-target" + n) || root.getAttribute("data-target"))
+      });
+    }
+    var targets = files.map(function (f) { return f.url; });
+    var verHtml = !files.length ? "" :
+      '<div class="ver">' +
+        '<h4>' + esc(version ? heading + " " + version : heading) + '</h4>' +
+        (attr("data-oldversion", "") ? '<p style="margin:0 0 14px">Versi lama: ' + esc(attr("data-oldversion", "")) + '</p>' : '') +
+        files.map(function (f, k) {
+          return '<button type="button" class="vfile" data-i="' + k + '" style="--i:' + k + '">' +
+            '<span class="apk">' + IC_APK + '</span>' +
+            '<span class="vname">' + esc(f.name) + (f.size ? ' [' + esc(f.size) + ']' : '') + '</span>' +
+            '<span class="vdl">' + IC_DL + '</span>' +
+          '</button>';
+        }).join("") +
+      '</div>';
+
+    var tapeTop = attr("data-tape", "POLICE LINE \\u2022 DO NOT CROSS \\u2022 SELESAIKAN AKSI DULU");
+    var tapeBot = attr("data-tape2", "DILARANG MELEWATI \\u2022 KLIK SEMUA AKSI \\u2022 LALU BUKA LINK");
+    function tapeHtml(txt, cls) {
+      if (!txt || txt.toLowerCase() === "off") return "";
+      var seg = "<span>" + esc(txt) + "</span>", g = seg + seg + seg + seg;
+      return '<div class="tape' + cls + '" aria-hidden="true"><div class="tk">' + g + g + '</div></div>';
+    }
+
+    var head = (title || subt)
+      ? '<div class="hd">' + (title ? '<h3>' + esc(title) + '</h3>' : '') + (subt ? '<p>' + esc(subt) + '</p>' : '') + '</div>'
+      : '';
+
+    function rowHtml(i) {
+      return '<button type="button" class="row r' + i + '" style="--i:' + i + '">' +
+        '<span class="fillbg"></span>' +
+        '<span class="yt">' + (acts[i].icon === "ig" ? IC_IG : IC_YT) + '</span>' +
+        '<span class="lbl">' + esc(acts[i].label) + '</span>' +
+        '<span class="end">' + IC_CHEV + '</span>' +
+      '</button>';
+    }
+
+    var faq = !showFaq ? "" :
+      '<div class="faq">' +
+        '<h4>Catatan Keamanan</h4>' +
+        '<h5>Apakah mod di ' + esc(site) + ' aman?</h5>' +
+        '<p>Mod yang dibagikan oleh <b>' + esc(site) + '</b> sudah diuji keamanannya.</p>' +
+        '<h5>Bagaimana kalau aplikasinya minta login?</h5>' +
+        '<p>Kami menyarankan untuk <b>TIDAK</b> menggunakan akun atau email pribadi utama kamu. Gunakan selalu akun cadangan atau email sementara (dummy account) demi menjaga keamanan data privasi masing-masing dari risiko yang tidak diinginkan.</p>' +
+      '</div>';
+
+    root.innerHTML = tapeHtml(tapeTop, "") + head +
+      '<div class="rows">' + acts.map(function (x, i) { return rowHtml(i); }).join("") + '</div>' +
+      '<div class="pg">' +
+        '<div class="pgh"><span>Progres Unlock</span><span class="cnt">0/' + total + '</span></div>' +
+        '<div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="0"><div class="fill"></div></div>' +
+      '</div>' +
+      '<button type="button" class="go" disabled aria-label="Buka Link">' +
+        IC_LOCK + '<span class="cn">Buka Link</span>' + IC_LINK +
+      '</button>' + verHtml + faq + tapeHtml(tapeBot, " b");
+
+    var rows = [];
+    for (var r = 0; r < total; r++) {
+      rows.push(root.querySelector(".r" + r));
+      if (r > 0) { rows[r].className = "row r" + r + " lock"; rows[r].disabled = true; }
+    }
+    var cnt = root.querySelector(".cnt"), track = root.querySelector(".track"), fill = root.querySelector(".fill");
+    var go = root.querySelector(".go");
+    var state = [];
+    for (var t = 0; t < total; t++) state.push(0); /* 0 idle, 1 sedang jalan, 2 selesai */
+
+    function refresh() {
+      var n = 0;
+      for (var z = 0; z < total; z++) if (state[z] === 2) n++;
+      cnt.textContent = n + "/" + total;
+      track.setAttribute("aria-valuenow", String(n));
+      fill.style.width = (n / total * 100) + "%";
+      fill.style.borderRight = n && n < total ? "3px solid #000" : "0";
+      if (n === total) {
+        go.disabled = false;
+        go.className = "go ready";
+        go.innerHTML = IC_UNLOCK + '<span class="cn">Buka Link</span>' + IC_LINK;
+      }
+    }
+
+    function start(i) {
+      if (state[i] !== 0) return;
+      state[i] = 1;
+      window.open(acts[i].url, "_blank", "noopener");
+      var row = rows[i], end = row.querySelector(".end"), bg = row.querySelector(".fillbg");
+      row.className = "row r" + i + " busy";
+      row.disabled = true;
+      var t0 = Date.now();
+      (function loop() {
+        var e = Date.now() - t0, total = wait * 1000;
+        if (e < total) {
+          bg.style.width = (e / total * 100) + "%";
+          end.textContent = Math.max(0, Math.ceil((total - e) / 1000)) + "s";
+          setTimeout(loop, 100);
+          return;
+        }
+        state[i] = 2;
+        row.className = "row r" + i + " done";
+        end.innerHTML = IC_CHECK;
+        if (rows[i + 1]) { rows[i + 1].className = "row r" + (i + 1); rows[i + 1].disabled = false; }
+        refresh();
+      })();
+    }
+
+    rows.forEach(function (rw, i) { rw.addEventListener("click", function () { start(i); }); });
+    go.addEventListener("click", function () {
+      if (go.disabled) return;
+      if (file) { root.classList.add("show-ver"); return; }
+      window.open(target, "_blank", "noopener");
+    });
+    var vfs = root.querySelectorAll(".vfile");
+    for (var q = 0; q < vfs.length; q++) {
+      vfs[q].addEventListener("click", function () {
+        window.open(targets[parseInt(this.getAttribute("data-i"), 10)], "_blank", "noopener");
+      });
+    }
+  }
+
+  function boot() {
+    var list = document.querySelectorAll(".bxp");
+    for (var i = 0; i < list.length; i++) init(list[i]);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+<\/script>
+`;
+
+    // --- STATE APLIKASI ---
+    const appState = {
+      heading: "Versi Terbaru",
+      version: "Minecraft 1.26.45.1",
+      files: [
+        { id: 1, name: "Minecraft 1.26.45.1 APK", size: "1.1 GB", target: "https://link-file-1" },
+        { id: 2, name: "Minecraft 1.26.70.15 APK", size: "1.1 GB", target: "https://link-file-2" }
+      ],
+      links: [
+        { id: 1, label: "Subscribe di YouTube", url: "https://www.youtube.com/@terpocast", icon: "yt" },
+        { id: 2, label: "Like & Komentar di Video", url: "https://youtu.be/L2xM02IYAAE", icon: "yt" },
+        { id: 3, label: "Subscribe di YouTube 2", url: "https://www.youtube.com/@terplayco", icon: "yt" },
+        { id: 4, label: "Follow di Instagram", url: "https://www.instagram.com/wartawargaaa", icon: "ig" },
+        { id: 5, label: "Like & Komentar di Video 2", url: "https://youtu.be/L2xM02IYAAE", icon: "yt" }
+      ]
+    };
+
+    // --- INISIALISASI UI ---
+    function initUI() {
+      document.getElementById('h_heading').value = appState.heading;
+      document.getElementById('h_version').value = appState.version;
+      document.getElementById('h_old').value = appState.oldVersion || '';
+      renderFiles();
+      renderLinks();
+      generateCode();
+    }
+
+    function updateGeneral() {
+      appState.heading = document.getElementById('h_heading').value;
+      appState.version = document.getElementById('h_version').value;
+      appState.oldVersion = document.getElementById('h_old').value;
+      generateCode();
+    }
+
+    // --- LOGIKA FILES ---
+    function formatFileSize(raw) {
+      const str = String(raw || '').trim();
+      if (!str) return '';
+
+      // Cek apakah input berisi angka dengan satuan opsional (MB / GB)
+      const match = str.match(/^([\d.,]+)\s*(mb|gb)?$/i);
+      if (!match) return str;
+
+      let numStr = match[1];
+      const unit = (match[2] || 'mb').toLowerCase();
+
+      // Deteksi pemisah ribuan format Indonesia (contoh: 1.024 atau 2.048,5)
+      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(numStr)) {
+        numStr = numStr.replace(/\./g, '').replace(',', '.');
+      } else {
+        numStr = numStr.replace(',', '.');
+      }
+
+      const value = parseFloat(numStr);
+      if (isNaN(value) || value <= 0) return str;
+
+      // Konversi semua nilai ke MB terlebih dahulu (1 GB = 1024 MB)
+      const totalMB = unit === 'gb' ? value * 1024 : value;
+
+      if (totalMB >= 1024) {
+        const gb = parseFloat((totalMB / 1024).toFixed(2));
+        return `${gb} GB`;
+      } else {
+        const mb = parseFloat(totalMB.toFixed(2));
+        return `${mb} MB`;
+      }
+    }
+
+    function updateSizePreview() {
+      const raw = document.getElementById('f_size').value.trim();
+      const hint = document.getElementById('f_size_hint');
+      if (!raw) {
+        hint.classList.add('hidden');
+        hint.textContent = '';
+        return;
+      }
+      const formatted = formatFileSize(raw);
+      hint.textContent = `Otomatis diformat menjadi: ${formatted}`;
+      hint.classList.remove('hidden');
+    }
+
+    function renderFiles() {
+      const container = document.getElementById('fileList');
+      container.innerHTML = '';
+      appState.files.forEach((f) => {
+        container.innerHTML += `
+          <div class="flex justify-between items-center p-2 px-3 bg-white border border-[#d4cfc1] shadow-[2px_2px_0_rgba(0,0,0,0.05)] rounded">
+            <div class="truncate pr-2 w-full">
+              <div class="text-[0.9rem] font-bold text-[#333] truncate">${f.name}</div>
+              <div class="text-xs text-gray-500 truncate">${f.size ? f.size + ' • ' : ''}${f.target}</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button class="p-1.5 bg-yellow-50 hover:bg-yellow-100 border border-yellow-300 rounded text-xs transition" onclick="openFileForm(${f.id})" title="Edit">✏️</button>
+              <button class="p-1.5 bg-red-50 hover:bg-red-100 border border-red-300 rounded text-xs transition" onclick="deleteFile(${f.id})" title="Hapus">🗑️</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openFileForm(id = null) {
+      document.getElementById('fileFormContainer').classList.remove('hidden');
+      const nameInput = document.getElementById('f_name');
+      nameInput.style.borderColor = ''; // reset validasi merah
+      
+      if (id) {
+        const file = appState.files.find(f => f.id === id);
+        document.getElementById('f_id').value = file.id;
+        nameInput.value = file.name;
+        document.getElementById('f_size').value = file.size;
+        document.getElementById('f_target').value = file.target;
+      } else {
+        document.getElementById('f_id').value = '';
+        nameInput.value = '';
+        document.getElementById('f_size').value = '';
+        document.getElementById('f_target').value = '';
+      }
+      updateSizePreview();
+    }
+
+    function closeFileForm() { document.getElementById('fileFormContainer').classList.add('hidden'); }
+
+    function saveFile() {
+      const id = document.getElementById('f_id').value;
+      const nameInput = document.getElementById('f_name');
+      const rawSize = document.getElementById('f_size').value.trim();
+      const size = formatFileSize(rawSize);
+      const target = document.getElementById('f_target').value.trim();
+      const name = nameInput.value.trim();
+      
+      if (!name) { nameInput.style.borderColor = '#ff9fb2'; return; }
+
+      if (id) {
+        const file = appState.files.find(f => f.id == id);
+        file.name = name; file.size = size; file.target = target;
+      } else {
+        if (appState.files.length >= 10) return; // limit
+        appState.files.push({ id: Date.now(), name, size, target });
+      }
+      closeFileForm();
+      renderFiles();
+      generateCode();
+    }
+
+    function deleteFile(id) {
+      appState.files = appState.files.filter(f => f.id !== id);
+      renderFiles();
+      generateCode();
+    }
+
+    // --- LOGIKA LINKS ---
+    function renderLinks() {
+      const container = document.getElementById('linkList');
+      container.innerHTML = '';
+      appState.links.forEach((l) => {
+        const iconBadge = l.icon === 'ig' ? 'Instagram' : 'YouTube';
+        const badgeColor = l.icon === 'ig' ? 'bg-pink-100 text-pink-700' : 'bg-red-100 text-red-700';
+        container.innerHTML += `
+          <div class="flex justify-between items-center p-2 px-3 bg-white border border-[#d4cfc1] shadow-[2px_2px_0_rgba(0,0,0,0.05)] rounded">
+            <div class="truncate pr-2 w-full">
+              <div class="text-[0.9rem] font-bold text-[#333] flex items-center gap-2 truncate">
+                ${l.label}
+                <span class="text-[10px] ${badgeColor} font-bold px-1.5 py-0.5 rounded">${iconBadge}</span>
+              </div>
+              <div class="text-xs text-gray-500 truncate">${l.url}</div>
+            </div>
+            <div class="flex gap-1 shrink-0">
+              <button class="p-1.5 bg-yellow-50 hover:bg-yellow-100 border border-yellow-300 rounded text-xs transition" onclick="openLinkForm(${l.id})" title="Edit">✏️</button>
+              <button class="p-1.5 bg-red-50 hover:bg-red-100 border border-red-300 rounded text-xs transition" onclick="deleteLink(${l.id})" title="Hapus">🗑️</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openLinkForm(id = null) {
+      document.getElementById('linkFormContainer').classList.remove('hidden');
+      const labelInput = document.getElementById('l_label');
+      const urlInput = document.getElementById('l_url');
+      labelInput.style.borderColor = ''; urlInput.style.borderColor = '';
+      
+      if (id) {
+        const link = appState.links.find(l => l.id === id);
+        document.getElementById('l_id').value = link.id;
+        labelInput.value = link.label;
+        urlInput.value = link.url;
+        document.getElementById('l_icon').value = link.icon || 'yt';
+      } else {
+        document.getElementById('l_id').value = '';
+        labelInput.value = '';
+        urlInput.value = '';
+        document.getElementById('l_icon').value = 'yt';
+      }
+    }
+
+    function closeLinkForm() { document.getElementById('linkFormContainer').classList.add('hidden'); }
+
+    function saveLink() {
+      const id = document.getElementById('l_id').value;
+      const labelInput = document.getElementById('l_label');
+      const urlInput = document.getElementById('l_url');
+      const icon = document.getElementById('l_icon').value;
+      const label = labelInput.value.trim();
+      const url = urlInput.value.trim();
+      
+      let valid = true;
+      if (!label) { labelInput.style.borderColor = '#ff9fb2'; valid = false; }
+      if (!url) { urlInput.style.borderColor = '#ff9fb2'; valid = false; }
+      if (!valid) return;
+
+      if (id) {
+        const link = appState.links.find(l => l.id == id);
+        link.label = label; link.url = url; link.icon = icon;
+      } else {
+        if (appState.links.length >= 8) return;
+        appState.links.push({ id: Date.now(), label, url, icon });
+      }
+      closeLinkForm();
+      renderLinks();
+      generateCode();
+    }
+
+    function deleteLink(id) {
+      appState.links = appState.links.filter(l => l.id !== id);
+      renderLinks();
+      generateCode();
+    }
+
+    let lastBlock = '';
+
+    function newCode() {
+      const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      return 'BDL-' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => abc[n % abc.length]).join('');
+    }
+
+    // --- CODE GENERATOR ---
+    function generateCode(code = '') {
+      let attrs = code ? `\n data-code="${code}"` : '';
+      
+      if (appState.heading) attrs += `\n data-heading="${appState.heading}"`;
+      if (appState.oldVersion) attrs += `\n data-oldversion="${appState.oldVersion}"`;
+      if (appState.version) attrs += `\n data-version="${appState.version}"`;
+
+      // Tambahkan atribut file secara dinamis
+      appState.files.forEach((f, idx) => {
+        const n = idx + 1;
+        const sfx = n === 1 ? '' : String(n);
+        if (f.name) attrs += `\n data-file${sfx}="${f.name}"`;
+        if (f.size) attrs += `\n data-size${sfx}="${f.size}"`;
+        if (f.target) attrs += `\n data-target${n}="${f.target}"`;
+      });
+
+      // Tambahkan atribut tugas/links secara dinamis
+      appState.links.forEach((l, idx) => {
+        const n = idx + 1;
+        const safeLabel = l.label.replace(/&(?!amp;)/g, '&amp;');
+        if (l.label) attrs += `\n data-label${n}="${safeLabel}"`;
+        if (l.icon === 'ig') attrs += `\n data-icon${n}="ig"`;
+        if (l.url) attrs += `\n data-url${n}="${l.url}"`;
+      });
+
+      // Atribut standar bawaan template terbaru
+      attrs += `\n data-tape="POLICE LINE • DO NOT CROSS • SELESAIKAN AKSI DULU"`;
+      attrs += `\n data-tape2="DILARANG MELEWATI • KLIK SEMUA AKSI • LALU BUKA LINK"`;
+      attrs += `\n data-subtitle="Selesaikan aksi di bawah untuk membuka link"`;
+      attrs += `\n data-title="Bedelink"`;
+      attrs += `\n data-wait="5"`;
+
+      const htmlBlock = `<div class="bxp"${attrs}></div>`;
+      const fullCode = htmlBlock + '\n' + cssAndJs.trim();
+      // kode baru tampil setelah Generate, perubahan form mengosongkannya lagi
+      resultCode.value = code ? fullCode : '';
+      resultCode.placeholder = 'Isi form, lalu klik Generate.';
+      lastBlock = htmlBlock;
+
+      // Update Live Preview di dalam iframe
+      previewFrame.srcdoc = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><style>body{margin:0;padding:12px;background:#fff;overflow-x:hidden;}</style></head><body>${fullCode}</body></html>`;
+    }
+
+    // --- TOMBOL COPY CODE ---
+    copyBtn.addEventListener('click', () => {
+      if (!resultCode.value) { document.getElementById('s_msg').textContent = 'Klik Generate dulu.'; return; }
+      resultCode.select();
+      resultCode.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        const origText = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        copyBtn.classList.add('btn-success');
+        setTimeout(() => {
+          copyBtn.textContent = origText;
+          copyBtn.classList.remove('btn-success');
+        }, 1500);
+      } catch (err) {
+        console.error('Gagal menyalin kode:', err);
+      }
+    });
+
+    // --- PENYIMPANAN: Google Sheets kalau URL diisi, kalau kosong di browser ---
+    const $ = (id) => document.getElementById(id);
+    const read = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+    ['s_url', 's_pin'].forEach((id) => {
+      $(id).value = read(id);
+      $(id).addEventListener('change', () => { try { localStorage.setItem(id, $(id).value.trim()); } catch (e) {} });
+    });
+
+    async function store(action, data) {
+      const url = $('s_url').value.trim();
+      if (!url) {
+        const list = JSON.parse(read('bl_history') || '[]');
+        if (action === 'save') localStorage.setItem('bl_history', JSON.stringify([{ time: new Date().toISOString(), data }, ...list].slice(0, 50)));
+        return list;
+      }
+      // tanpa header Content-Type agar Apps Script tidak kena preflight CORS
+      const res = await fetch(url, { method: 'POST', body: JSON.stringify({ pin: $('s_pin').value.trim(), action, data }) });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error);
+      return out.list;
+    }
+
+    function openTab(id) {
+      document.querySelectorAll('.tab').forEach((t) => {
+        t.setAttribute('aria-pressed', String(t.dataset.tab === id));
+        $(t.dataset.tab).hidden = t.dataset.tab !== id;
+      });
+      $('s_msg').textContent = '';
+      if (id === 'p_history') loadHistory();
+    }
+    document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => openTab(t.dataset.tab)));
+
+    function showLogo() {
+      const src = read('bl_logo');
+      $('logoImg').hidden = !src;
+      $('logoText').hidden = !!src;
+      if (src) $('logoImg').src = src;
+    }
+    function setLogo(src) {
+      try { localStorage.setItem('bl_logo', src); } catch (e) { $('s_msg').textContent = 'Logo gagal disimpan.'; }
+      if (!src) $('s_logo').value = '';
+      showLogo();
+    }
+    // perkecil dulu supaya muat di penyimpanan browser
+    $('s_logo').addEventListener('change', async (e) => {
+      if (!e.target.files[0]) return;
+      try {
+        const img = await createImageBitmap(e.target.files[0]);
+        const k = Math.min(1, 200 / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        setLogo(cv.toDataURL('image/png'));
+      } catch (err) { $('s_msg').textContent = 'File itu bukan gambar yang bisa dibaca.'; }
+    });
+    showLogo();
+
+    async function testApi() {
+      if (!$('s_url').value.trim()) { $('s_msg').textContent = 'Isi URL dulu.'; return; }
+      $('s_msg').textContent = 'Mengetes...';
+      try { await store('list'); $('s_msg').textContent = 'Tersambung. Setting tersimpan di perangkat ini.'; }
+      catch (e) { $('s_msg').textContent = 'Gagal tersambung: ' + e.message; }
+    }
+
+    async function saveForm() {
+      $('saveBtn').disabled = true;
+      $('s_msg').textContent = 'Memproses...';
+      const code = newCode();
+      generateCode(code);
+      try {
+        await store('save', { ...appState, code, block: lastBlock });
+        $('s_msg').textContent = code + ($('s_url').value ? ' masuk ke Google Sheets.' : ' tersimpan di browser ini.') + ' Klik Copy Code.';
+      } catch (e) { $('s_msg').textContent = 'Kode jadi, tapi gagal masuk Sheets: ' + e.message; }
+      $('saveBtn').disabled = false;
+    }
+
+    async function loadHistory() {
+      $('s_msg').textContent = 'Memuat...';
+      $('history').textContent = '';
+      try {
+        const list = await store('list');
+        $('s_msg').textContent = list.length ? '' : 'Belum ada data.';
+        if (!list.length) return;
+        const table = document.createElement('table');
+        table.className = 'xls';
+        const addRow = (parent, tag, values) => {
+          const tr = parent.insertRow();
+          values.forEach((v) => { const c = document.createElement(tag); c.append(v); tr.appendChild(c); });
+        };
+        addRow(table.createTHead(), 'th', ['No', 'Kode', 'Waktu', 'Heading', 'Versi Lama', 'Versi Baru', 'File']);
+        const body = table.createTBody();
+        list.forEach((row, n) => {
+          const b = document.createElement('button');
+          b.className = 'underline font-bold cursor-pointer min-h-[44px]';
+          b.textContent = row.data.code || 'Muat';
+          b.title = 'Muat data ini';
+          b.onclick = () => {
+            Object.assign(appState, { oldVersion: '' }, structuredClone(row.data));
+            initUI();
+            openTab('generatorForm');
+            $('s_msg').textContent = 'Data dimuat.';
+          };
+          const d = row.data;
+          addRow(body, 'td', [n + 1, b, new Date(row.time).toLocaleString('id-ID'), d.heading, d.oldVersion || '-', d.version,
+            d.files.map((f) => f.name + ' ' + f.size).join('\n')]);
+        });
+        $('history').appendChild(table);
+      } catch (e) { $('s_msg').textContent = 'Gagal memuat: ' + e.message; }
+    }
+
+    // Jalankan inisialisasi pertama kali
+    initUI();
+  </script>
+</body>
+</html>
